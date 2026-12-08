@@ -1,162 +1,188 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "../../hooks/useAuth.js";
-import { createTask } from "../../services/taskService.js";
-import { getAssignableUsers } from "../../services/userService.js";
 
-function CreateTaskForm({ onTaskCreated }) {
-  const { user, profile } = useAuth();
+import { useCreateTaskMutation } from "../../features/tasks/taskApi.js";
+import { useGetAssignableUsersQuery } from "../../features/users/userApi.js";
+
+function CreateTaskForm({ onClose }) {
+  const { profile } = useAuth();
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [selectedUser, setSelectedUser] = useState("");
-  const [users, setUsers] = useState([]);
 
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-//whenever role changes, and if the user is admin then we will fetch the list of users that can be assigned tasks. 
-// The fetched users are stored in the users state variable, which is then used to populate the dropdown for assigning tasks.
-  // Load assignable users only for Admins
-  useEffect(() => {
-    if (profile?.role !== "admin") return;
 
-    const loadUsers = async () => {
-      try {
-        const data = await getAssignableUsers();
-        setUsers(data);
-      } catch (err) {
-        setError(err.message);
-      }
-    };
+  const canCreateTask =
+    profile?.role === "super_admin" ||
+    profile?.role === "admin";
 
-    loadUsers();
-  }, [profile?.role]); //Run this effect when profile.role changes
+  const [createTask, { isLoading }] = useCreateTaskMutation();
+
+  const {
+    data: users = [],
+    isLoading: usersLoading,
+    isError: usersError,
+    error: usersErrorDetails,
+  } = useGetAssignableUsersQuery(profile?.role, {
+    skip: !canCreateTask,
+  });
+
+  if (!canCreateTask) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     setError("");
-    setSuccess("");
 
     if (!title.trim()) {
       setError("Task title is required.");
       return;
     }
 
-    // Admin selects an assignee.
-    // User automatically assigns the task to themselves.
-    const assignedTo =
-      profile.role === "admin" ? selectedUser : user.id; //If the logged-in user is an Admin, use the selected user's UUID.
-    // Otherwise, use the logged-in user's own UUID.
-
-    if (!assignedTo) {
-      setError("Please select a user.");
+    if (!selectedUser) {
+      setError("Please select someone to assign this task to.");
       return;
     }
 
     try {
-      setLoading(true);
-
       await createTask({
         title: title.trim(),
         description: description.trim(),
-        assignedTo,
+        assignedTo: selectedUser,
         dueDate: dueDate
           ? new Date(dueDate).toISOString()
           : null,
-      });
+      }).unwrap();
 
-      setTitle("");
-      setDescription("");
-      setDueDate("");
-      setSelectedUser("");
-
-      setSuccess("Task created successfully!");
-
-      // Refresh the task list
-      if (onTaskCreated) {
-        await onTaskCreated();
-      }
+      // Close the modal after successful creation
+      onClose();
     } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+      setError(
+        err?.error || err?.message || "Failed to create task."
+      );
     }
   };
 
-  if (!profile || !user) return null;
-
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm gap-2 sm:gap-6">
-      <h2 className="mb-5 text-lg font-semibold text-slate-800">
-        Create New Task
-      </h2>
+    <form onSubmit={handleSubmit}>
+      {/* Task Title */}
+      <div className="mb-4 rounded-lg border border-slate-300 px-4 py-2.5">
+        <label className="mb-1 block text-sm font-medium">
+          Task Title
+        </label>
 
-      <form onSubmit={handleSubmit}>
-        <div className="w-full rounded-lg border border-slate-300 px-4 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 mb-4">
-          <label>Task Title</label>
-          <input
-            className="w-full border-none bg-transparent p-0 text-sm text-slate-700 placeholder-slate-400 focus:ring-0 outline-none"
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Enter task title"
-            required
-          />
-        </div>
+        <input
+          className="w-full border-none bg-transparent p-0 text-sm outline-none focus:ring-0"
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Enter task title"
+          required
+        />
+      </div>
 
-        <div className="w-full rounded-lg border border-slate-300 px-4 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 mb-4">
-          <label>Description</label>
-          <textarea 
-            className="w-full border-none bg-transparent p-0 text-sm text-slate-700 placeholder-slate-400 focus:ring-0 outline-none"
-            rows={4}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Enter task description"
-          />
-        </div>
+      {/* Description */}
+      <div className="mb-4 rounded-lg border border-slate-300 px-4 py-2.5">
+        <label className="mb-1 block text-sm font-medium">
+          Description
+        </label>
 
-        {profile.role === "admin" && (
-          <div className="w-full rounded-lg border border-slate-300 px-4 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 mb-4">
-            <label>Assign To</label>
+        <textarea
+          className="w-full border-none bg-transparent p-0 text-sm outline-none focus:ring-0"
+          rows={4}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Enter task description"
+        />
+      </div>
 
-            <select
-              className="w-full border-none bg-transparent p-0 text-sm text-slate-700 placeholder-slate-400 focus:ring-0"
-              value={selectedUser}
-              onChange={(e) => setSelectedUser(e.target.value)}
-              required
-            >
-              <option value="">Select a user</option>
+      {/* Assignee */}
+      <div className="mb-4 rounded-lg border border-slate-300 px-4 py-2.5">
+        <label className="mb-1 block text-sm font-medium">
+          Assign To
+        </label>
 
-              {users.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.full_name} ({item.email})
-                </option>
-              ))}
-            </select>
-          </div>
+        <select
+          className="w-full border-none bg-transparent p-0 text-sm outline-none focus:ring-0"
+          value={selectedUser}
+          onChange={(e) => setSelectedUser(e.target.value)}
+          required
+          disabled={usersLoading || usersError}
+        >
+          <option value="">
+            {usersLoading
+              ? "Loading people..."
+              : "Select an assignee"}
+          </option>
+
+          {users.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.full_name} ({item.role}) — {item.email}
+            </option>
+          ))}
+        </select>
+
+        {usersError && (
+          <p className="mt-2 text-sm text-red-600">
+            {usersErrorDetails?.error ||
+              "Failed to load assignees."}
+          </p>
         )}
 
-        <div className="w-full rounded-lg border border-slate-300 px-4 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 mb-4">
-          <label>Due Date</label>
-          <input
-            className="w-full border-none bg-transparent p-0 text-sm text-slate-700 placeholder-slate-400 focus:ring-0 outline-none"
-            type="datetime-local"
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-          />
-        </div>
+        {!usersLoading && !usersError && users.length === 0 && (
+          <p className="mt-2 text-sm text-slate-500">
+            No assignable people found.
+          </p>
+        )}
+      </div>
 
-        {error && <p style={{ color: "red" }}>{error}</p>}
-        {success && <p style={{ color: "green" }}>{success}</p>}
+      {/* Due Date */}
+      <div className="mb-4 rounded-lg border border-slate-300 px-4 py-2.5">
+        <label className="mb-1 block text-sm font-medium">
+          Due Date
+        </label>
 
-        <button type="submit" disabled={loading} className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
-          {loading ? "Creating..." : "Create Task"}
+        <input
+          className="w-full border-none bg-transparent p-0 text-sm outline-none focus:ring-0"
+          type="datetime-local"
+          value={dueDate}
+          onChange={(e) => setDueDate(e.target.value)}
+        />
+      </div>
+
+      {error && (
+        <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+          {error}
+        </p>
+      )}
+
+      <div className="flex justify-end gap-3">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={isLoading}
+          className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        >
+          Cancel
         </button>
-      </form>
-    </div>
+
+        <button
+          type="submit"
+          disabled={
+            isLoading ||
+            usersLoading ||
+            usersError ||
+            users.length === 0
+          }
+          className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isLoading ? "Creating..." : "Create Task"}
+        </button>
+      </div>
+    </form>
   );
 }
 

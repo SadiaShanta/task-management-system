@@ -6,7 +6,6 @@ import {
   LayoutDashboard,
   Users,
   ListTodo,
-  BarChart3,
   X,
 } from "lucide-react";
 
@@ -16,8 +15,7 @@ const navigation = {
   super_admin: [
     { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
     { label: "Users", path: "/dashboard/users", icon: Users },
-    { label: "Tasks", path: "/dashboard/tasks", icon: ListTodo },
-    { label: "Analytics", path: "/dashboard/analytics", icon: BarChart3 },
+    { label: "Tasks", path: "/dashboard/tasks", icon: ListTodo }
   ],
 
   admin: [

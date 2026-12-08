@@ -1,36 +1,37 @@
 
+//Decides which dashboard content to display
+
 import { useAuth } from "../../hooks/useAuth.js";
+
+import SuperAdminAnalytics from
+  "../../components/dashboard/SuperAdminAnalytics.jsx";
+
+import AdminAnalytics from
+  "../../components/dashboard/AdminAnalytics.jsx";
+
+import UserAnalytics from
+  "../../components/dashboard/UserAnalytics.jsx";
 
 function DashboardOverview() {
   const { profile } = useAuth();
 
-  const roleNames = {
-    super_admin: "Super Admin",
-    admin: "Admin",
-    user: "User",
-  };
+  if (!profile) {
+    return <p>Loading dashboard...</p>;
+  }
 
-  return (
-    <div>
-      <h1 className="text-3xl font-bold text-slate-800">
-        {roleNames[profile?.role]} Dashboard
-      </h1>
+  switch (profile.role) {
+    case "super_admin":
+      return <SuperAdminAnalytics />;
 
-      <p className="mt-2 text-slate-500">
-        Welcome back, {profile?.full_name}!
-      </p>
+    case "admin":
+      return <AdminAnalytics />;
 
-      <div className="mt-8 rounded-xl border bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-800">
-          Welcome to TaskFlow
-        </h2>
+    case "user":
+      return <UserAnalytics />;
 
-        <p className="mt-2 text-sm text-slate-500">
-          Manage your tasks and monitor your activities from here.
-        </p>
-      </div>
-    </div>
-  );
+    default:
+      return <p>Unauthorized access.</p>;
+  }
 }
 
 export default DashboardOverview;

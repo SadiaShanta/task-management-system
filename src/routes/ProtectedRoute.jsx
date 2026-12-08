@@ -9,7 +9,7 @@ import { useAuth } from "../hooks/useAuth.js";
 
 // allowedRoles tells the component which roles can access a particular route.
 function ProtectedRoute({ allowedRoles }) {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading, error } = useAuth();
 
   // 1. Wait until authentication and profile loading are complete
   if (loading) {
@@ -19,6 +19,14 @@ function ProtectedRoute({ allowedRoles }) {
   // 2. Redirect users who are not logged in
   if (!user) {
     return <Navigate to="/login" replace />;
+  }
+    if (error) {
+    return (
+      <p>
+        Unable to load your profile:{" "}
+        {error.error || error.message || "Please contact support."}
+      </p>
+    );
   }
 
   // 3. Handle a missing profile

@@ -10,7 +10,6 @@ import Dashboard from "./pages/dashboard/Dashboard.jsx";
 import DashboardOverview from "./pages/dashboard/DashboardOverview.jsx";
 import UsersPage from "./pages/dashboard/UsersPage.jsx";
 import TasksPage from "./pages/dashboard/TasksPage.jsx";
-import AnalyticsPage from "./pages/dashboard/AnalyticsPage.jsx";
 
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
 import { useAuth } from "./hooks/useAuth.js";
@@ -65,13 +64,13 @@ function App() {
             <Route path="tasks" element={<TasksPage />} />
 
             {/* Analytics: Super Admin only */}
-            <Route
+            {/* <Route
               element={
                 <ProtectedRoute allowedRoles={["super_admin"]} />
               }
             >
               <Route path="analytics" element={<AnalyticsPage />} />
-            </Route>
+            </Route> */}
           </Route>
         </Route>
 

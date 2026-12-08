@@ -14,15 +14,25 @@
 //-----start ----
 // instead of reading authentication information from React Context, useAuth() reads it from Redux.
 
+
 import { useCallback } from "react";
 import { useSelector } from "react-redux";
 
 import { supabase } from "../lib/supabase.js";
+import { useGetProfileQuery } from "../features/profile/profileApi.js";
 
 export const useAuth = () => {
-  const { user, profile, loading, error } = useSelector(
+  const { user, initialized } = useSelector(
     (state) => state.auth
-  ); //Go to the Redux store and get the entire auth state.
+  );
+
+  const {
+    data: profile,
+    isLoading: profileLoading,
+    error: profileError,
+  } = useGetProfileQuery(user?.id, {
+    skip: !user?.id,
+  });
 
   const logout = useCallback(async () => {
     const { error } = await supabase.auth.signOut();
@@ -35,8 +45,8 @@ export const useAuth = () => {
   return {
     user,
     profile,
-    loading,
-    error,
+    loading: !initialized || (!!user && profileLoading),
+    error: profileError,
     logout,
   };
 };
